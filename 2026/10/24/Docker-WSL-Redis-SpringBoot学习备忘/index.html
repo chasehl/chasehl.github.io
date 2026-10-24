@@ -1,0 +1,708 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>Windows下Docker、WSL与Redis安装配置及SpringBoot接入备忘 | ChaseLog</title><meta name="author" content="Chase King"><meta name="copyright" content="Chase King"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="ffffff"><meta name="description" content="本文记录 Windows 上安装 Docker Desktop、理解 WSL 2、迁移存储，以及通过 Docker Compose 部署 Redis 并接入 Spring Boot 的操作过程。面向本机开发学习，假设 Spring Boot 在 Windows 的 IDEA 中运行。  整理日期：2026-10-24。界面可能随版本变化。Redis 使用 7.4 系列作为示例，不代表最新版；需严格">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Windows下Docker、WSL与Redis安装配置及SpringBoot接入备忘">
+<meta property="og:url" content="https://chasehl.github.io/2026/10/24/Docker-WSL-Redis-SpringBoot%E5%AD%A6%E4%B9%A0%E5%A4%87%E5%BF%98/index.html">
+<meta property="og:site_name" content="ChaseLog">
+<meta property="og:description" content="本文记录 Windows 上安装 Docker Desktop、理解 WSL 2、迁移存储，以及通过 Docker Compose 部署 Redis 并接入 Spring Boot 的操作过程。面向本机开发学习，假设 Spring Boot 在 Windows 的 IDEA 中运行。  整理日期：2026-10-24。界面可能随版本变化。Redis 使用 7.4 系列作为示例，不代表最新版；需严格">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://chasehl.github.io/img/covers/2.jpg">
+<meta property="article:published_time" content="2026-10-24T04:00:00.000Z">
+<meta property="article:modified_time" content="2026-10-24T13:49:33.297Z">
+<meta property="article:author" content="Chase King">
+<meta property="article:tag" content="Docker">
+<meta property="article:tag" content="Redis">
+<meta property="article:tag" content="SpringBoot">
+<meta property="article:tag" content="WSL">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://chasehl.github.io/img/covers/2.jpg"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Windows下Docker、WSL与Redis安装配置及SpringBoot接入备忘",
+  "url": "https://chasehl.github.io/2026/10/24/Docker-WSL-Redis-SpringBoot%E5%AD%A6%E4%B9%A0%E5%A4%87%E5%BF%98/",
+  "image": "https://chasehl.github.io/img/covers/2.jpg",
+  "datePublished": "2026-10-24T04:00:00.000Z",
+  "dateModified": "2026-10-24T13:49:33.297Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "Chase King",
+      "url": "https://chasehl.github.io"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/img/favicon.png"><link rel="canonical" href="https://chasehl.github.io/2026/10/24/Docker-WSL-Redis-SpringBoot%E5%AD%A6%E4%B9%A0%E5%A4%87%E5%BF%98/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css?v=5.5.4"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.1.0/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        if (!ttl) return
+        const expiry = Date.now() + ttl * 86400000
+        localStorage.setItem(key, JSON.stringify({ value, expiry }))
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return undefined
+        const { value, expiry } = JSON.parse(itemStr)
+        if (Date.now() > expiry) {
+          localStorage.removeItem(key)
+          return undefined
+        }
+        return value
+      }
+    }
+
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = url
+        script.async = true
+        Object.entries(attr).forEach(([key, val]) => script.setAttribute(key, val))
+        script.onload = script.onreadystatechange = () => {
+          if (!script.readyState || /loaded|complete/.test(script.readyState)) resolve()
+        }
+        script.onerror = reject
+        document.head.appendChild(script)
+      }),
+      getCSS: (url, id) => new Promise((resolve, reject) => {
+        const link = document.createElement('link')
+        link.rel = 'stylesheet'
+        link.href = url
+        if (id) link.id = id
+        link.onload = link.onreadystatechange = () => {
+          if (!link.readyState || /loaded|complete/.test(link.readyState)) resolve()
+        }
+        link.onerror = reject
+        document.head.appendChild(link)
+      }),
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const activateDarkMode = () => {
+        document.documentElement.setAttribute('data-theme', 'dark')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0d0d0d')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.setAttribute('data-theme', 'light')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', 'ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: {"path":"/search.xml","preload":false,"top_n_per_article":1,"unescape":false,"pagination":{"enable":false,"hitsPerPage":8},"languages":{"hits_empty":"未找到符合您查询的内容：${query}","hits_stats":"共找到 ${hits} 篇文章"}},
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.13.0/dist/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: true,
+  islazyloadPlugin: true,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: true,
+  },
+  autoDarkmode: false
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: 'Windows下Docker、WSL与Redis安装配置及SpringBoot接入备忘',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><link rel="stylesheet" href="/css/custom.css"><meta name="generator" content="Hexo 8.1.1"></head><body><div id="loading-box"><div class="loading-left-bg"></div><div class="loading-right-bg"></div><div class="spinner-box"><div class="configure-border-1"><div class="configure-core"></div></div><div class="configure-border-2"><div class="configure-core"></div></div><div class="loading-word">加载中...</div></div></div><script>(()=>{
+  const $loadingBox = document.getElementById('loading-box')
+  const $body = document.body
+  const preloader = {
+    endLoading: () => {
+      if ($loadingBox.classList.contains('loaded')) return
+      $body.style.overflow = ''
+      $loadingBox.classList.add('loaded')
+    },
+    initLoading: () => {
+      $body.style.overflow = 'hidden'
+      $loadingBox.classList.remove('loaded')
+    }
+  }
+
+  preloader.initLoading()
+
+  if (document.readyState === 'complete') {
+    preloader.endLoading()
+  } else {
+    window.addEventListener('load', preloader.endLoading)
+    document.addEventListener('DOMContentLoaded', preloader.endLoading)
+    // Add timeout protection: force end after 7 seconds
+    setTimeout(preloader.endLoading, 7000)
+  }
+
+  if (false) {
+    btf.addGlobalFn('pjaxSend', preloader.initLoading, 'preloader_init')
+    btf.addGlobalFn('pjaxComplete', preloader.endLoading, 'preloader_end')
+  }
+})()</script><div class="bg-animation" id="web_bg" style="background-image: url(/img/website_bg.jpg);"></div><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-lazy-src="/img/avatar.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">8</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">9</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">2</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><span class="site-page group"><i class="fa-fw fas fa-book"></i><span> 文章</span><i class="fas fa-chevron-down"></i></span><ul class="menus_item_child"><li><a class="site-page child" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></li><li><a class="site-page child" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> 分类</span></a></li><li><a class="site-page child" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-user"></i><span> 关于</span></a></div><div class="menus_item"><a class="site-page" href="/links/"><i class="fa-fw fas fa-link"></i><span> 友链</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="post-bg" id="page-header" style="background-image: url(/img/covers/2.jpg);"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><span class="site-name">ChaseLog</span></a><a class="nav-page-title" href="/"><span class="site-name">Windows下Docker、WSL与Redis安装配置及SpringBoot接入备忘</span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i><span>  返回首页</span></span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><span class="site-page group"><i class="fa-fw fas fa-book"></i><span> 文章</span><i class="fas fa-chevron-down"></i></span><ul class="menus_item_child"><li><a class="site-page child" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 归档</span></a></li><li><a class="site-page child" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> 分类</span></a></li><li><a class="site-page child" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-user"></i><span> 关于</span></a></div><div class="menus_item"><a class="site-page" href="/links/"><i class="fa-fw fas fa-link"></i><span> 友链</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="post-info"><h1 class="post-title">Windows下Docker、WSL与Redis安装配置及SpringBoot接入备忘</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">发表于</span><time class="post-meta-date-created" datetime="2026-10-24T04:00:00.000Z" title="发表于 2026-10-24 12:00:00">2026-10-24</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">更新于</span><time class="post-meta-date-updated" datetime="2026-10-24T13:49:33.297Z" title="更新于 2026-10-24 21:49:33">2026-10-24</time></span><span class="post-meta-categories"><span class="post-meta-separator">|</span><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/%E5%BC%80%E5%8F%91%E7%8E%AF%E5%A2%83/">开发环境</a></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-wordcount"><i class="far fa-file-word fa-fw post-meta-icon"></i><span class="post-meta-label">总字数:</span><span class="word-count">4.4k</span><span class="post-meta-separator">|</span><i class="far fa-clock fa-fw post-meta-icon"></i><span class="post-meta-label">阅读时长:</span><span>16分钟</span></span><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title=""><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">浏览量:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="container post-content" id="article-container"><div id="post-outdate-notice" data="{&quot;limitDay&quot;:365,&quot;messagePrev&quot;:&quot;本文已超过&quot;,&quot;messageNext&quot;:&quot;天未更新，内容可能已过时，请注意甄别。&quot;,&quot;postUpdate&quot;:&quot;2026-10-24 21:49:33&quot;}" hidden></div><p>本文记录 Windows 上安装 Docker Desktop、理解 WSL 2、迁移存储，以及通过 Docker Compose 部署 Redis 并接入 Spring Boot 的操作过程。面向本机开发学习，假设 Spring Boot 在 Windows 的 IDEA 中运行。</p>
+<blockquote>
+<p>整理日期：2026-10-24。界面可能随版本变化。Redis 使用 7.4 系列作为示例，不代表最新版；需严格复现时固定补丁版本或镜像 digest。密码均为占位示例。</p>
+</blockquote>
+<span id="more"></span>
+
+<h2 id="一、理解-Docker、WSL-与-Redis"><a href="#一、理解-Docker、WSL-与-Redis" class="headerlink" title="一、理解 Docker、WSL 与 Redis"></a>一、理解 Docker、WSL 与 Redis</h2><h3 id="1-WSL-是什么"><a href="#1-WSL-是什么" class="headerlink" title="1. WSL 是什么"></a>1. WSL 是什么</h3><p>WSL（Windows Subsystem for Linux）让 Windows 可以运行 Linux 环境。Ubuntu 是其中一种可安装的 Linux 发行版。</p>
+<ul>
+<li>WSL 1 使用系统调用兼容方式。</li>
+<li>WSL 2 使用实际 Linux 内核和轻量虚拟机，适合 Linux 容器。</li>
+<li>WSL 是运行基础，Ubuntu 是具体发行版，两者不是同一个概念。</li>
+<li>WSL 2 的 Linux 文件通常保存于动态增长的 VHDX 虚拟磁盘。</li>
+</ul>
+<h3 id="2-Docker-的几个概念"><a href="#2-Docker-的几个概念" class="headerlink" title="2. Docker 的几个概念"></a>2. Docker 的几个概念</h3><table>
+<thead>
+<tr>
+<th>名称</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>镜像 Image</td>
+<td>创建容器的模板，例如 redis:7.4</td>
+</tr>
+<tr>
+<td>容器 Container</td>
+<td>镜像启动后的运行实例</td>
+</tr>
+<tr>
+<td>Engine</td>
+<td>管理和运行容器的服务</td>
+</tr>
+<tr>
+<td>Docker Desktop</td>
+<td>Windows 桌面应用，集成引擎、CLI 和 Compose 等</td>
+</tr>
+<tr>
+<td>Compose</td>
+<td>使用 YAML 描述并管理服务</td>
+</tr>
+<tr>
+<td>Volume</td>
+<td>独立于容器生命周期保存数据</td>
+</tr>
+<tr>
+<td>Bind mount</td>
+<td>将宿主机具体文件或目录映射进容器</td>
+</tr>
+</tbody></table>
+<p>容器共享 Linux 运行环境的内核，不是每个容器都安装一套完整虚拟机。</p>
+<h3 id="3-它们如何配合"><a href="#3-它们如何配合" class="headerlink" title="3. 它们如何配合"></a>3. 它们如何配合</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">Windows IDEA / Spring Boot</span><br><span class="line">       ↓ 127.0.0.1:6379</span><br><span class="line">Docker Desktop 发布的端口</span><br><span class="line">       ↓ WSL 2 后端</span><br><span class="line">Redis Linux 容器</span><br><span class="line">       ↓ /data</span><br><span class="line">Docker 命名卷</span><br></pre></td></tr></table></figure>
+
+<p>Docker Desktop 可通过 WSL 2 后端运行 Linux 容器，并不要求额外安装个人 Ubuntu 发行版。安装 Ubuntu 主要用于学习 Linux 或在 WSL 内开发。</p>
+<p>使用 Docker Desktop 时，不必再在 Ubuntu 安装独立 Docker Engine；也不需要在 Windows、Ubuntu 和容器中各安装一套 Redis，否则容易出现多个实例与端口冲突。</p>
+<h2 id="二、安装与检查-WSL-2"><a href="#二、安装与检查-WSL-2" class="headerlink" title="二、安装与检查 WSL 2"></a>二、安装与检查 WSL 2</h2><p>已经安装的电脑先检查，无需重复安装。以下命令均在 Windows PowerShell 执行。</p>
+<h3 id="1-前置条件"><a href="#1-前置条件" class="headerlink" title="1. 前置条件"></a>1. 前置条件</h3><ul>
+<li>系统版本满足当前 Docker Desktop 官方安装要求。</li>
+<li>任务管理器 → 性能 → CPU 中“虚拟化”为已启用。</li>
+<li>未启用时按电脑厂商说明，到 BIOS&#x2F;UEFI 开启 Intel VT-x 或 AMD-V。</li>
+</ul>
+<h3 id="2-安装"><a href="#2-安装" class="headerlink" title="2. 安装"></a>2. 安装</h3><p>管理员 PowerShell：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">wsl <span class="literal">--install</span></span><br></pre></td></tr></table></figure>
+
+<p>按提示重启电脑。首次启动 Ubuntu 时创建 Linux 用户名和密码；输入 Linux 密码时不显示字符属于正常现象。</p>
+<p>然后检查和更新：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">wsl <span class="literal">--update</span></span><br><span class="line">wsl <span class="literal">--version</span></span><br><span class="line">wsl <span class="literal">--status</span></span><br><span class="line">wsl <span class="literal">--list</span> <span class="literal">--verbose</span></span><br></pre></td></tr></table></figure>
+
+<p>列表中的 VERSION 为 2，表示该发行版使用 WSL 2。它与 <code>wsl --version</code> 显示的 WSL 软件版本号不是同一个概念。</p>
+<p>设置新发行版默认使用 WSL 2：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">wsl <span class="literal">--set-default-version</span> <span class="number">2</span></span><br></pre></td></tr></table></figure>
+
+<p>已有发行版仍为 WSL 1 时，先备份，再按实际名称转换：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">wsl <span class="literal">--set-version</span> Ubuntu <span class="number">2</span></span><br></pre></td></tr></table></figure>
+
+<p>转换可能耗时并占用额外磁盘空间。</p>
+<h3 id="3-常用命令"><a href="#3-常用命令" class="headerlink" title="3. 常用命令"></a>3. 常用命令</h3><figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 查看发行版状态</span></span><br><span class="line">wsl <span class="literal">-l</span> <span class="literal">-v</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 进入 Ubuntu</span></span><br><span class="line">wsl <span class="literal">-d</span> Ubuntu</span><br><span class="line"></span><br><span class="line"><span class="comment"># 在 Ubuntu 执行单条命令</span></span><br><span class="line">wsl <span class="literal">-d</span> Ubuntu <span class="literal">--</span> uname <span class="literal">-a</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 停止某个发行版</span></span><br><span class="line">wsl <span class="literal">--terminate</span> Ubuntu</span><br><span class="line"></span><br><span class="line"><span class="comment"># 停止所有 WSL 发行版与 WSL 2 虚拟机</span></span><br><span class="line">wsl <span class="literal">--shutdown</span></span><br></pre></td></tr></table></figure>
+
+<p>退出 Linux 终端使用 <code>exit</code>，不一定停止所有后台进程。执行 <code>wsl --shutdown</code> 会影响 Docker Desktop 的 WSL 后端，先保存工作、停止相关服务。</p>
+<h2 id="三、安装-Docker-Desktop"><a href="#三、安装-Docker-Desktop" class="headerlink" title="三、安装 Docker Desktop"></a>三、安装 Docker Desktop</h2><h3 id="1-下载与设置"><a href="#1-下载与设置" class="headerlink" title="1. 下载与设置"></a>1. 下载与设置</h3><p>从 <a target="_blank" rel="noopener" href="https://docs.docker.com/desktop/setup/install/windows-install/">Docker 官方 Windows 安装页</a> 下载适合处理器架构的安装程序。</p>
+<ol>
+<li>安装时选择 WSL 2 后端（如安装程序提供该选项）。</li>
+<li>按提示完成安装，必要时重启或重新登录。</li>
+<li>打开 Docker Desktop，等待 Engine running。</li>
+<li>在设置中确认使用 WSL 2 后端和 Linux 容器模式。</li>
+<li>若需要在 Ubuntu 中运行 Docker 命令，在 Resources → WSL integration 开启 Ubuntu 集成；只用 Windows PowerShell 则不必额外启用个人 Ubuntu 集成。</li>
+</ol>
+<p>系统要求和界面入口以官方安装页及实际版本为准。</p>
+<h3 id="2-验证"><a href="#2-验证" class="headerlink" title="2. 验证"></a>2. 验证</h3><p>重新打开普通 PowerShell：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">docker version</span><br><span class="line">docker compose version</span><br><span class="line">docker context show</span><br></pre></td></tr></table></figure>
+
+<p><code>docker version</code> 应包含 Client 和 Server。只有 Client 或连接错误，通常表示引擎未启动。</p>
+<p>可选测试：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">docker run <span class="literal">--rm</span> hello<span class="literal">-world</span></span><br></pre></td></tr></table></figure>
+
+<p>出现 Hello from Docker! 表示镜像拉取与容器运行成功。–rm 在运行结束后删除测试容器，镜像仍保留。</p>
+<p>若找不到 docker，先重开终端。本机采用每用户安装，CLI 位于：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">C:\Users\wang\AppData\Local\Programs\DockerDesktop\resources\bin\docker.exe</span><br></pre></td></tr></table></figure>
+
+<p>当前 PowerShell 临时补充 PATH：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="variable">$env:Path</span> += <span class="string">&quot;;C:\Users\wang\AppData\Local\Programs\DockerDesktop\resources\bin&quot;</span></span><br></pre></td></tr></table></figure>
+
+<p>其他电脑使用实际安装路径；此设置仅对当前终端有效。</p>
+<h2 id="四、避免-WSL-和-Docker-占用过多-C-盘"><a href="#四、避免-WSL-和-Docker-占用过多-C-盘" class="headerlink" title="四、避免 WSL 和 Docker 占用过多 C 盘"></a>四、避免 WSL 和 Docker 占用过多 C 盘</h2><h3 id="1-两类数据分别迁移"><a href="#1-两类数据分别迁移" class="headerlink" title="1. 两类数据分别迁移"></a>1. 两类数据分别迁移</h3><p>Ubuntu 与 Docker Desktop 的数据盘独立，只移动 Ubuntu 不会移动 Docker 镜像、命名卷与缓存。</p>
+<p>本机已于 2026-10-23 完成以下迁移并验证：</p>
+<table>
+<thead>
+<tr>
+<th>对象</th>
+<th>位置</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Ubuntu</td>
+<td>D:\WSL\Ubuntu</td>
+</tr>
+<tr>
+<td>Docker 数据根目录</td>
+<td>D:\DockerData\DockerDesktopWSL</td>
+</tr>
+<tr>
+<td>Docker 数据盘</td>
+<td>D:\DockerData\DockerDesktopWSL\disk\docker_data.vhdx</td>
+</tr>
+<tr>
+<td>迁移备份</td>
+<td>D:\WSL\MigrationBackup-20261023</td>
+</tr>
+</tbody></table>
+<p>这是本机记录。Docker 内部目录随版本可能不同，其他电脑应按界面和实际文件核对。</p>
+<h3 id="2-迁移普通-WSL-发行版"><a href="#2-迁移普通-WSL-发行版" class="headerlink" title="2. 迁移普通 WSL 发行版"></a>2. 迁移普通 WSL 发行版</h3><p>保存工作、退出 Docker、停止 WSL，先备份重要数据，确认目标固定磁盘空间足够，优先使用 NTFS。</p>
+<p>较新 WSL 先用 <code>wsl --help</code> 确认支持 –manage 和 –move：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">wsl <span class="literal">--shutdown</span></span><br><span class="line">wsl <span class="literal">--manage</span> Ubuntu <span class="literal">--move</span> D:\WSL\Ubuntu</span><br><span class="line">wsl <span class="literal">-d</span> Ubuntu <span class="literal">--</span> sh <span class="literal">-c</span> <span class="string">&#x27;id -un; df -h /&#x27;</span></span><br></pre></td></tr></table></figure>
+
+<p>发行版名按实际替换，目标目录不要包含其他重要数据。</p>
+<p>旧版本可用导出、导入：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">wsl <span class="literal">--export</span> Ubuntu D:\WSL\Ubuntu<span class="literal">-backup</span>.tar</span><br><span class="line">wsl <span class="literal">--import</span> Ubuntu<span class="literal">-Migrated</span> D:\WSL\Ubuntu<span class="literal">-Migrated</span> D:\WSL\Ubuntu<span class="literal">-backup</span>.tar <span class="literal">--version</span> <span class="number">2</span></span><br><span class="line">wsl <span class="literal">-d</span> Ubuntu<span class="literal">-Migrated</span></span><br></pre></td></tr></table></figure>
+
+<p>先验证新实例的文件、用户和服务。导入实例可能默认以 root 启动，需要另设默认用户；支持时可用：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">wsl <span class="literal">--manage</span> Ubuntu<span class="literal">-Migrated</span> <span class="literal">--set-default-user</span> 用户名</span><br></pre></td></tr></table></figure>
+
+<p>确认后再切换默认发行版。<strong>wsl –unregister 会删除对应发行版数据，不要在确认备份和导入成功前注销原实例。</strong> 不要手动剪切正在使用的 VHDX。</p>
+<h3 id="3-迁移-Docker-数据"><a href="#3-迁移-Docker-数据" class="headerlink" title="3. 迁移 Docker 数据"></a>3. 迁移 Docker 数据</h3><p>Docker Desktop → Settings → Resources → Advanced → Disk image location。</p>
+<p>选择 D 盘目录，Apply &amp; restart，再确认移动。应用可能自动添加 DockerDesktopWSL 子目录。完成后验证新路径、引擎、镜像、容器和卷。</p>
+<p>不要随意注销 docker-desktop 或 docker-desktop-data，不同版本存储架构不同，可能丢失数据。</p>
+<h3 id="4-可选的-WSL-资源与-swap-配置"><a href="#4-可选的-WSL-资源与-swap-配置" class="headerlink" title="4. 可选的 WSL 资源与 swap 配置"></a>4. 可选的 WSL 资源与 swap 配置</h3><p>Windows 用户目录的 <code>.wslconfig</code> 是全局 WSL 2 配置，不同于 Linux 内的 <code>/etc/wsl.conf</code>。示例：</p>
+<figure class="highlight ini"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="section">[wsl2]</span></span><br><span class="line"><span class="attr">memory</span>=<span class="number">4</span>GB</span><br><span class="line"><span class="attr">processors</span>=<span class="number">4</span></span><br><span class="line"><span class="attr">swap</span>=<span class="number">2</span>GB</span><br><span class="line"><span class="attr">swapFile</span>=D:\\WSL\\swap.vhdx</span><br></pre></td></tr></table></figure>
+
+<p>按电脑资源调整，先创建 D:\WSL，并备份、合并已有配置。退出 Docker 后执行 <code>wsl --shutdown</code>，重新启动生效。</p>
+<p>该设置影响所有 WSL 2 发行版，memory 是共享环境资源上限，不是每个容器单独分配的内存。之前的本机迁移没有额外修改 swap，本节只是可选配置。</p>
+<p>Linux 内删除文件不保证 Windows 的 VHDX 立即缩小；迁移 Docker 数据盘也不会移动仍绑定在 C 盘的项目目录。</p>
+<h2 id="五、用-Compose-安装-Redis"><a href="#五、用-Compose-安装-Redis" class="headerlink" title="五、用 Compose 安装 Redis"></a>五、用 Compose 安装 Redis</h2><h3 id="1-建立项目目录"><a href="#1-建立项目目录" class="headerlink" title="1. 建立项目目录"></a>1. 建立项目目录</h3><p>PowerShell：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">New-Item</span> <span class="literal">-ItemType</span> Directory <span class="literal">-Path</span> D:\DockerProjects\redis<span class="literal">-learning</span> <span class="literal">-Force</span></span><br><span class="line"><span class="built_in">Set-Location</span> D:\DockerProjects\redis<span class="literal">-learning</span></span><br></pre></td></tr></table></figure>
+
+<p>用编辑器创建两个 UTF-8 文件，注意不要多出 .txt：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">redis-learning/</span><br><span class="line">├── compose.yaml</span><br><span class="line">└── redis.conf</span><br></pre></td></tr></table></figure>
+
+<h3 id="2-redis-conf"><a href="#2-redis-conf" class="headerlink" title="2. redis.conf"></a>2. redis.conf</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br></pre></td><td class="code"><pre><span class="line"># 容器内部监听</span><br><span class="line">bind 0.0.0.0</span><br><span class="line">protected-mode yes</span><br><span class="line">port 6379</span><br><span class="line"></span><br><span class="line"># 前台运行，日志交给 Docker</span><br><span class="line">daemonize no</span><br><span class="line">logfile &quot;&quot;</span><br><span class="line"></span><br><span class="line"># 学习用示例，请自行替换</span><br><span class="line">requirepass LearnRedis_6379_ChangeMe</span><br><span class="line"></span><br><span class="line"># 持久化目录</span><br><span class="line">dir /data</span><br><span class="line"></span><br><span class="line"># AOF，每秒同步</span><br><span class="line">appendonly yes</span><br><span class="line">appendfsync everysec</span><br><span class="line"></span><br><span class="line"># 数据内存限制</span><br><span class="line">maxmemory 256mb</span><br><span class="line">maxmemory-policy noeviction</span><br></pre></td></tr></table></figure>
+
+<p>关键理解：</p>
+<ul>
+<li>bind 0.0.0.0 是容器内部监听，Windows 的访问范围在 Compose 中限制。</li>
+<li>requirepass 为默认用户设置密码；进一步权限控制可学习 ACL。</li>
+<li>AOF 记录写操作，everysec 在异常故障时可能丢失最近约一秒的数据；持久化不等于备份。</li>
+<li>maxmemory 是 Redis 数据内存管理限制，整个进程还有额外开销。</li>
+<li>noeviction 达到上限后拒绝需要额外内存的写入，避免自动淘汰学习数据；纯缓存场景可研究 allkeys-lru 等策略。</li>
+<li>Redis 7 的 AOF 可能采用多文件结构，不要假定备份一个 appendonly.aof 就足够。</li>
+</ul>
+<h3 id="3-compose-yaml"><a href="#3-compose-yaml" class="headerlink" title="3. compose.yaml"></a>3. compose.yaml</h3><figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">services:</span></span><br><span class="line">  <span class="attr">redis:</span></span><br><span class="line">    <span class="attr">image:</span> <span class="string">redis:7.4</span></span><br><span class="line">    <span class="attr">container_name:</span> <span class="string">redis-learning</span></span><br><span class="line">    <span class="attr">restart:</span> <span class="string">unless-stopped</span></span><br><span class="line">    <span class="attr">ports:</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">&quot;127.0.0.1:6379:6379&quot;</span></span><br><span class="line">    <span class="attr">volumes:</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">./redis.conf:/usr/local/etc/redis/redis.conf:ro</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">redis-data:/data</span></span><br><span class="line">    <span class="attr">command:</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">redis-server</span></span><br><span class="line">      <span class="bullet">-</span> <span class="string">/usr/local/etc/redis/redis.conf</span></span><br><span class="line"></span><br><span class="line"><span class="attr">volumes:</span></span><br><span class="line">  <span class="attr">redis-data:</span></span><br></pre></td></tr></table></figure>
+
+<table>
+<thead>
+<tr>
+<th>配置</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>image</td>
+<td>Redis 7.4 系列镜像，标签仍可能更新</td>
+</tr>
+<tr>
+<td>container_name</td>
+<td>容器名称，便于 exec</td>
+</tr>
+<tr>
+<td>restart</td>
+<td>引擎启动后恢复，手动停止的除外</td>
+</tr>
+<tr>
+<td>127.0.0.1:6379:6379</td>
+<td>宿主机本机端口映射到容器端口</td>
+</tr>
+<tr>
+<td>redis.conf 挂载</td>
+<td>使用项目配置，ro 表示只读</td>
+</tr>
+<tr>
+<td>redis-data:&#x2F;data</td>
+<td>命名卷持久保存数据</td>
+</tr>
+<tr>
+<td>command</td>
+<td>显式读取自定义配置</td>
+</tr>
+</tbody></table>
+<p>命名卷通常带项目名前缀，例如 redis-learning_redis-data，实际以 <code>docker volume ls</code> 为准。本机卷数据存于已迁移到 D 盘的 Docker 数据盘，不是直接出现在项目目录里的普通 data 文件夹。</p>
+<p>配置只读挂载时，CONFIG REWRITE 无法写回文件。学习时编辑 redis.conf 再重启；CONFIG SET 的临时修改不等于永久保存。</p>
+<h3 id="4-下载与启动"><a href="#4-下载与启动" class="headerlink" title="4. 下载与启动"></a>4. 下载与启动</h3><figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">Set-Location</span> D:\DockerProjects\redis<span class="literal">-learning</span></span><br><span class="line">docker compose config</span><br><span class="line">docker compose pull</span><br><span class="line">docker compose up <span class="literal">-d</span></span><br><span class="line">docker compose <span class="built_in">ps</span></span><br><span class="line">docker compose logs <span class="literal">--tail</span> <span class="number">50</span> redis</span><br></pre></td></tr></table></figure>
+
+<p>config 检查 YAML；pull 下载镜像；up 创建&#x2F;启动服务；-d 表示后台运行。YAML 使用空格缩进，不用 Tab。</p>
+<p>预期状态 Up，日志包含 Ready to accept connections。Up 只说明进程运行，仍需验证 Redis 命令。</p>
+<p>拉取失败先检查网络、Docker 代理和错误信息，不要随意添加不可信镜像源。</p>
+<h3 id="5-连接与基本读写"><a href="#5-连接与基本读写" class="headerlink" title="5. 连接与基本读写"></a>5. 连接与基本读写</h3><p>PowerShell：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">docker exec <span class="literal">-it</span> redis<span class="literal">-learning</span> redis<span class="literal">-cli</span> <span class="literal">--askpass</span></span><br></pre></td></tr></table></figure>
+
+<p>按提示输入 redis.conf 中的密码。无需在 Windows 安装客户端，且不必把密码放到命令参数中。</p>
+<p>进入 Redis 提示符后执行：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">PING</span><br><span class="line">SET study:name &quot;Spring Boot + Redis&quot;</span><br><span class="line">GET study:name</span><br><span class="line">SET study:code &quot;123456&quot; EX 60</span><br><span class="line">TTL study:code</span><br><span class="line">GET study:code</span><br></pre></td></tr></table></figure>
+
+<p>PING 应返回 PONG。EX 60 表示 60 秒过期；TTL 返回剩余秒数，-1 表示未设过期，-2 表示键不存在。</p>
+<p>退出：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">EXIT</span><br></pre></td></tr></table></figure>
+
+<p>退出客户端不会停止服务。</p>
+<h3 id="6-验证持久化"><a href="#6-验证持久化" class="headerlink" title="6. 验证持久化"></a>6. 验证持久化</h3><p>先写入不带过期时间的 study:name，退出 CLI，再执行：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">docker compose restart redis</span><br><span class="line">docker exec <span class="literal">-it</span> redis<span class="literal">-learning</span> redis<span class="literal">-cli</span> <span class="literal">--askpass</span></span><br></pre></td></tr></table></figure>
+
+<p>认证后 GET study:name，应该仍能读到值。</p>
+<p>还可退出 CLI 后重建：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">docker compose down</span><br><span class="line">docker compose up <span class="literal">-d</span></span><br></pre></td></tr></table></figure>
+
+<p>再连接并读取。普通 down 删除容器和项目网络，默认保留命名卷。</p>
+<p><strong>不要加 -v：docker compose down -v 会删除该项目的数据卷。</strong> 改变项目名称或卷名可能使用一个新空卷，不一定是旧数据被删除。</p>
+<h2 id="六、Spring-Boot-接入"><a href="#六、Spring-Boot-接入" class="headerlink" title="六、Spring Boot 接入"></a>六、Spring Boot 接入</h2><h3 id="1-添加-Maven-依赖"><a href="#1-添加-Maven-依赖" class="headerlink" title="1. 添加 Maven 依赖"></a>1. 添加 Maven 依赖</h3><p>在 pom.xml 的 dependencies 内添加，已有则不重复：</p>
+<figure class="highlight xml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="tag">&lt;<span class="name">dependency</span>&gt;</span></span><br><span class="line">    <span class="tag">&lt;<span class="name">groupId</span>&gt;</span>org.springframework.boot<span class="tag">&lt;/<span class="name">groupId</span>&gt;</span></span><br><span class="line">    <span class="tag">&lt;<span class="name">artifactId</span>&gt;</span>spring-boot-starter-data-redis<span class="tag">&lt;/<span class="name">artifactId</span>&gt;</span></span><br><span class="line"><span class="tag">&lt;/<span class="name">dependency</span>&gt;</span></span><br></pre></td></tr></table></figure>
+
+<p>使用 Spring Boot 父 POM 或依赖管理时无需自行指定版本。IDEA 重新加载 Maven。</p>
+<p>默认使用 Lettuce，自动配置连接工厂与 StringRedisTemplate，起步无需手写连接池或配置类。</p>
+<h3 id="2-application-yml"><a href="#2-application-yml" class="headerlink" title="2. application.yml"></a>2. application.yml</h3><p>Spring Boot 3.x&#x2F;4.x：</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">spring:</span></span><br><span class="line">  <span class="attr">data:</span></span><br><span class="line">    <span class="attr">redis:</span></span><br><span class="line">      <span class="attr">host:</span> <span class="number">127.0</span><span class="number">.0</span><span class="number">.1</span></span><br><span class="line">      <span class="attr">port:</span> <span class="number">6379</span></span><br><span class="line">      <span class="attr">password:</span> <span class="string">$&#123;REDIS_PASSWORD&#125;</span></span><br><span class="line">      <span class="attr">database:</span> <span class="number">0</span></span><br><span class="line">      <span class="attr">connect-timeout:</span> <span class="string">3s</span></span><br><span class="line">      <span class="attr">timeout:</span> <span class="string">3s</span></span><br></pre></td></tr></table></figure>
+
+<p>已有 spring 节点时合并内容，不要创建重复顶层键。Spring Boot 2.x 使用 spring.redis 前缀，先确认版本。</p>
+<p>IDEA：Run → Edit Configurations → 当前启动配置 → Environment variables：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">REDIS_PASSWORD=你在redis.conf中设置的密码</span><br></pre></td></tr></table></figure>
+
+<p>看不到时通过 Modify options 显示。密码不要提交到公共仓库，redis.conf 也应排除提交，公开时提供不含真实密码的示例文件。</p>
+<p>若设置 spring.data.redis.url，独立的 host、port、username、password 会被忽略，不要随意混配。</p>
+<h3 id="3-实际读写测试"><a href="#3-实际读写测试" class="headerlink" title="3. 实际读写测试"></a>3. 实际读写测试</h3><p>确保有测试依赖：</p>
+<figure class="highlight xml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="tag">&lt;<span class="name">dependency</span>&gt;</span></span><br><span class="line">    <span class="tag">&lt;<span class="name">groupId</span>&gt;</span>org.springframework.boot<span class="tag">&lt;/<span class="name">groupId</span>&gt;</span></span><br><span class="line">    <span class="tag">&lt;<span class="name">artifactId</span>&gt;</span>spring-boot-starter-test<span class="tag">&lt;/<span class="name">artifactId</span>&gt;</span></span><br><span class="line">    <span class="tag">&lt;<span class="name">scope</span>&gt;</span>test<span class="tag">&lt;/<span class="name">scope</span>&gt;</span></span><br><span class="line"><span class="tag">&lt;/<span class="name">dependency</span>&gt;</span></span><br></pre></td></tr></table></figure>
+
+<p>在 src&#x2F;test&#x2F;java 下创建类，替换包名，并放到启动类同包或子包：</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">package</span> com.example.demo;</span><br><span class="line"></span><br><span class="line"><span class="keyword">import</span> java.time.Duration;</span><br><span class="line"><span class="keyword">import</span> org.junit.jupiter.api.Test;</span><br><span class="line"><span class="keyword">import</span> org.springframework.beans.factory.annotation.Autowired;</span><br><span class="line"><span class="keyword">import</span> org.springframework.boot.test.context.SpringBootTest;</span><br><span class="line"><span class="keyword">import</span> org.springframework.data.redis.core.StringRedisTemplate;</span><br><span class="line"><span class="keyword">import</span> <span class="keyword">static</span> org.junit.jupiter.api.Assertions.assertEquals;</span><br><span class="line"></span><br><span class="line"><span class="meta">@SpringBootTest</span></span><br><span class="line"><span class="keyword">class</span> <span class="title class_">RedisConnectionTest</span> &#123;</span><br><span class="line">    <span class="meta">@Autowired</span></span><br><span class="line">    <span class="keyword">private</span> StringRedisTemplate redisTemplate;</span><br><span class="line"></span><br><span class="line">    <span class="meta">@Test</span></span><br><span class="line">    <span class="keyword">void</span> <span class="title function_">shouldWriteAndReadRedis</span><span class="params">()</span> &#123;</span><br><span class="line">        <span class="type">String</span> <span class="variable">key</span> <span class="operator">=</span> <span class="string">&quot;study:springboot:connection&quot;</span>;</span><br><span class="line">        redisTemplate.opsForValue().set(</span><br><span class="line">                key, <span class="string">&quot;hello redis&quot;</span>, Duration.ofMinutes(<span class="number">5</span>));</span><br><span class="line">        <span class="type">String</span> <span class="variable">value</span> <span class="operator">=</span> redisTemplate.opsForValue().get(key);</span><br><span class="line">        assertEquals(<span class="string">&quot;hello redis&quot;</span>, value);</span><br><span class="line">        System.out.println(<span class="string">&quot;Redis 读取结果：&quot;</span> + value);</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>测试运行配置也需设置 REDIS_PASSWORD，未必继承主程序运行配置。</p>
+<p>通过后在 Redis CLI 执行：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">GET study:springboot:connection</span><br><span class="line">TTL study:springboot:connection</span><br></pre></td></tr></table></figure>
+
+<p>应读到 hello redis，以及不超过 300 秒的剩余有效期。仅 Spring Boot 启动成功不能证明 Redis 可用，实际读写才验证完整链路。</p>
+<p>先用 StringRedisTemplate 学习字符串，对象可先显式转 JSON；以后再学习统一序列化和缓存注解。</p>
+<h3 id="4-地址随运行位置变化"><a href="#4-地址随运行位置变化" class="headerlink" title="4. 地址随运行位置变化"></a>4. 地址随运行位置变化</h3><table>
+<thead>
+<tr>
+<th>应用位置</th>
+<th>Redis 地址</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Windows IDEA</td>
+<td>127.0.0.1:6379</td>
+</tr>
+<tr>
+<td>与 Redis 同一 Compose 网络的应用容器</td>
+<td>redis:6379，redis 为服务名</td>
+</tr>
+<tr>
+<td>Ubuntu WSL 内</td>
+<td>取决于 NAT&#x2F;镜像网络和端口监听，需单独检查</td>
+</tr>
+</tbody></table>
+<p>容器内 localhost 指向容器自己，不是 Windows 或另一容器。WSL NAT 下访问仅绑定 Windows 回环地址的服务存在限制；先用 Windows IDEA 完成学习，或让应用与 Redis 进入同一 Compose 网络。</p>
+<h2 id="七、Redis-命令练习"><a href="#七、Redis-命令练习" class="headerlink" title="七、Redis 命令练习"></a>七、Redis 命令练习</h2><p>以下在 Redis CLI 中执行：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br></pre></td><td class="code"><pre><span class="line"># 字符串与计数</span><br><span class="line">SET study:count 1</span><br><span class="line">INCR study:count</span><br><span class="line">GET study:count</span><br><span class="line"></span><br><span class="line"># Hash</span><br><span class="line">HSET study:user:1 name Alice age 20</span><br><span class="line">HGETALL study:user:1</span><br><span class="line"></span><br><span class="line"># List</span><br><span class="line">LPUSH study:tasks task1 task2</span><br><span class="line">LRANGE study:tasks 0 -1</span><br><span class="line"></span><br><span class="line"># Set：去重</span><br><span class="line">SADD study:tags java redis java</span><br><span class="line">SMEMBERS study:tags</span><br><span class="line"></span><br><span class="line"># 过期时间</span><br><span class="line">EXPIRE study:user:1 300</span><br><span class="line">TTL study:user:1</span><br><span class="line"></span><br><span class="line"># 分批查找</span><br><span class="line">SCAN 0 MATCH study:* COUNT 100</span><br></pre></td></tr></table></figure>
+
+<p>SCAN 返回下一次游标和本批结果，继续使用返回游标，直到游标为 0。COUNT 是工作量提示，不保证每批精确数量。大数据实例避免使用 KEYS *。</p>
+<p>逻辑数据库索引不是独立服务器，也不是权限隔离。先统一使用数据库 0。</p>
+<h2 id="八、日常操作与排错"><a href="#八、日常操作与排错" class="headerlink" title="八、日常操作与排错"></a>八、日常操作与排错</h2><h3 id="1-命令速查"><a href="#1-命令速查" class="headerlink" title="1. 命令速查"></a>1. 命令速查</h3><p>Compose 命令在 D:\DockerProjects\redis-learning 目录执行。</p>
+<table>
+<thead>
+<tr>
+<th>目的</th>
+<th>命令</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>启动&#x2F;应用 Compose 修改</td>
+<td>docker compose up -d</td>
+</tr>
+<tr>
+<td>状态</td>
+<td>docker compose ps</td>
+</tr>
+<tr>
+<td>最近日志</td>
+<td>docker compose logs –tail 50 redis</td>
+</tr>
+<tr>
+<td>实时日志</td>
+<td>docker compose logs -f redis</td>
+</tr>
+<tr>
+<td>停止，保留容器</td>
+<td>docker compose stop</td>
+</tr>
+<tr>
+<td>启动已停止的容器</td>
+<td>docker compose start</td>
+</tr>
+<tr>
+<td>重启并读取 redis.conf</td>
+<td>docker compose restart redis</td>
+</tr>
+<tr>
+<td>删除容器和网络，保留卷</td>
+<td>docker compose down</td>
+</tr>
+<tr>
+<td>数据卷列表</td>
+<td>docker volume ls</td>
+</tr>
+<tr>
+<td>资源用量</td>
+<td>docker stats redis-learning</td>
+</tr>
+</tbody></table>
+<p>查看实际挂载：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">docker inspect redis<span class="literal">-learning</span> <span class="literal">--format</span> <span class="string">&#x27;&#123;&#123;json .Mounts&#125;&#125;&#x27;</span></span><br></pre></td></tr></table></figure>
+
+<p>Ctrl+C 退出日志&#x2F;资源查看不会停止后台容器。restart 不会应用 Compose 中改过的端口和挂载，改这些需要 up -d。</p>
+<p>重启电脑后先启动 Docker Desktop；restart 策略不会替你启动桌面应用。</p>
+<h3 id="2-备份思路"><a href="#2-备份思路" class="headerlink" title="2. 备份思路"></a>2. 备份思路</h3><p>数据卷保留不等于备份：</p>
+<ol>
+<li>保留 Compose 与配置记录，密码按私有资料管理。</li>
+<li>学习环境可以停止 Redis 后对完整数据卷做离线归档，避免边写边复制。</li>
+<li>恢复到独立测试卷验证后，才算备份可用。</li>
+<li>备份整个 Docker Desktop 数据盘时，按官方指南完全退出 Docker，再复制 VHDX。</li>
+<li>升级前备份并检查兼容性，不要直接用旧版打开新版改写的数据。</li>
+</ol>
+<h3 id="3-故障排查"><a href="#3-故障排查" class="headerlink" title="3. 故障排查"></a>3. 故障排查</h3><table>
+<thead>
+<tr>
+<th>现象</th>
+<th>检查</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>docker 找不到</td>
+<td>重开终端、检查 PATH 与安装位置</td>
+</tr>
+<tr>
+<td>连接 Docker Server 失败</td>
+<td>Desktop 引擎、context</td>
+</tr>
+<tr>
+<td>拉取超时</td>
+<td>网络、代理、错误信息</td>
+</tr>
+<tr>
+<td>6379 被占用</td>
+<td>改为 127.0.0.1:6380:6379，Spring Boot 改 6380</td>
+</tr>
+<tr>
+<td>容器反复重启</td>
+<td>查看日志，检查配置和挂载</td>
+</tr>
+<tr>
+<td>redis.conf 挂载失败</td>
+<td>是否为文件、是否多出 .txt、是否在正确目录</td>
+</tr>
+<tr>
+<td>NOAUTH</td>
+<td>未认证，使用 –askpass</td>
+</tr>
+<tr>
+<td>WRONGPASS</td>
+<td>密码不一致，改文件后需重启</td>
+</tr>
+<tr>
+<td>找不到 REDIS_PASSWORD</td>
+<td>在实际运行的主程序&#x2F;测试配置中设置</td>
+</tr>
+<tr>
+<td>Connection refused</td>
+<td>容器状态、host、映射端口</td>
+</tr>
+<tr>
+<td>OOM command not allowed</td>
+<td>达到 maxmemory，检查数据、TTL 与策略</td>
+</tr>
+<tr>
+<td>重建后数据为空</td>
+<td>卷名、项目名、数据库索引，是否误删卷</td>
+</tr>
+<tr>
+<td>测试找不到启动配置</td>
+<td>测试类包位置，必要时显式指定启动类</td>
+</tr>
+</tbody></table>
+<p>检查 Windows 端口：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">Get-NetTCPConnection</span> <span class="literal">-LocalPort</span> <span class="number">6379</span> <span class="literal">-ErrorAction</span> SilentlyContinue</span><br></pre></td></tr></table></figure>
+
+<p>宿主机改用 6380 时，容器内 Redis CLI 仍使用容器端口 6379。</p>
+<h3 id="4-注意事项"><a href="#4-注意事项" class="headerlink" title="4. 注意事项"></a>4. 注意事项</h3><p>本文仅发布本机回环端口。不要为连接方便直接向公网开放 Redis 或关闭保护模式；远程使用需另行配置网络访问、ACL 和必要的加密。</p>
+<p>不确认数据价值时，不要运行 FLUSHALL、FLUSHDB、docker compose down -v 或 docker system prune –volumes。</p>
+<h2 id="九、学习验收"><a href="#九、学习验收" class="headerlink" title="九、学习验收"></a>九、学习验收</h2><ul>
+<li><input disabled="" type="checkbox"> 理解镜像、容器、命名卷和绑定挂载。</li>
+<li><input disabled="" type="checkbox"> 能用 wsl -l -v 查看状态。</li>
+<li><input disabled="" type="checkbox"> docker version 包含 Server。</li>
+<li><input disabled="" type="checkbox"> Redis PING 返回 PONG。</li>
+<li><input disabled="" type="checkbox"> 完成 SET、GET、EXPIRE、TTL。</li>
+<li><input disabled="" type="checkbox"> 重启、重建容器后数据仍在。</li>
+<li><input disabled="" type="checkbox"> Spring Boot 实际读写测试通过。</li>
+<li><input disabled="" type="checkbox"> 理解 Windows、WSL、容器中的 localhost。</li>
+<li><input disabled="" type="checkbox"> 知道数据与备份位置，知道哪些命令删除数据。</li>
+</ul>
+<p>建议后续学习：JSON 序列化 → 缓存注解 → 缓存穿透&#x2F;击穿&#x2F;雪崩 → 分布式锁和原子操作 → ACL、监控、备份恢复。</p>
+<h2 id="十、官方参考"><a href="#十、官方参考" class="headerlink" title="十、官方参考"></a>十、官方参考</h2><ul>
+<li><a target="_blank" rel="noopener" href="https://learn.microsoft.com/windows/wsl/install">Microsoft：安装 WSL</a></li>
+<li><a target="_blank" rel="noopener" href="https://learn.microsoft.com/windows/wsl/basic-commands">Microsoft：WSL 基本命令</a></li>
+<li><a target="_blank" rel="noopener" href="https://learn.microsoft.com/windows/wsl/wsl-config">Microsoft：WSL 配置</a></li>
+<li><a target="_blank" rel="noopener" href="https://learn.microsoft.com/windows/wsl/networking">Microsoft：WSL 网络</a></li>
+<li><a target="_blank" rel="noopener" href="https://docs.docker.com/desktop/setup/install/windows-install/">Docker：Windows 安装</a></li>
+<li><a target="_blank" rel="noopener" href="https://docs.docker.com/desktop/features/wsl/">Docker：WSL 2 后端</a></li>
+<li><a target="_blank" rel="noopener" href="https://docs.docker.com/desktop/settings-and-maintenance/backup-and-restore/">Docker：备份与恢复</a></li>
+<li><a target="_blank" rel="noopener" href="https://redis.io/docs/latest/operate/oss_and_stack/install/install-stack/docker/">Redis：Docker 安装与挂载</a></li>
+<li><a target="_blank" rel="noopener" href="https://redis.io/docs/latest/management/persistence/">Redis：持久化</a></li>
+<li><a target="_blank" rel="noopener" href="https://docs.spring.io/spring-boot/reference/data/nosql.html">Spring Boot：Redis 连接配置</a></li>
+<li><a target="_blank" rel="noopener" href="https://docs.spring.io/spring-data/redis/reference/redis/template.html">Spring Data Redis：Template</a></li>
+</ul>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a href="https://chasehl.github.io">Chase King</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="https://chasehl.github.io/2026/10/24/Docker-WSL-Redis-SpringBoot%E5%AD%A6%E4%B9%A0%E5%A4%87%E5%BF%98/">https://chasehl.github.io/2026/10/24/Docker-WSL-Redis-SpringBoot%E5%AD%A6%E4%B9%A0%E5%A4%87%E5%BF%98/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="https://chasehl.github.io" target="_blank">ChaseLog</a>！</span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/Docker/">Docker</a><a class="post-meta__tags" href="/tags/WSL/">WSL</a><a class="post-meta__tags" href="/tags/Redis/">Redis</a><a class="post-meta__tags" href="/tags/SpringBoot/">SpringBoot</a></div><div class="post-share"><div class="social-share" data-image="/img/covers/2.jpg" data-sites="facebook,x,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><a class="pagination-related" href="/2026/10/24/hello-world/" title="Hello World"><div class="cover" style="background: none"></div><div class="info"><div class="info-1"><div class="info-item-1">上一篇</div><div class="info-item-2">Hello World</div></div><div class="info-2"><div class="info-item-1">Welcome to Hexo! This is your very first post. Check documentation for more info. If you get any problems when using Hexo, you can find the answer in troubleshooting or you can ask me on GitHub. Quick StartCreate a new post1$ hexo new &quot;My New Post&quot;  More info: Writing Run server1$ hexo server  More info: Server Generate static files1$ hexo generate  More info: Generating Deploy to remote sites1$ hexo deploy  More info: Deployment </div></div></div></a><a class="pagination-related" href="/2026/03/27/Hexo-Butterfly%E5%8D%9A%E5%AE%A2%E9%85%8D%E7%BD%AE%E4%BC%98%E5%8C%96%E5%AE%9E%E8%B7%B5/" title="从零搭建 Hexo + Butterfly 博客：配置优化与个性化实践"><img class="cover" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-lazy-src="/img/covers/1.jpg" onerror="onerror=null;src='/img/404.jpg'" alt="cover of next post"><div class="info text-right"><div class="info-1"><div class="info-item-1">下一篇</div><div class="info-item-2">从零搭建 Hexo + Butterfly 博客：配置优化与个性化实践</div></div><div class="info-2"><div class="info-item-1">前言博客搭好之后，默认配置往往只是个骨架——功能残缺、样式平淡、部署流程也没打通。这篇文章记录了我在 Hexo + Butterfly 博客上做的一轮系统性配置与优化，涵盖主配置修正、主题功能补全、自定义样式、自动化部署等方面，供有类似需求的人参考。  功能与优化总览 修正 _config.yml 基础配置（语言、时区、URL、部署） 补全 _config.butterfly.yml 主题功能（侧边栏、TOC、版权、统计等） 自定义 CSS 样式（卡片、代码块、深色模式、移动端） GitHub Actions 自动构建并部署到 gh-pages 分支   详细实现一、修正 _config.yml 基础配置初始配置有几处明显问题：语言是 en、时区为空、URL 填错了、deploy 没有配置。 12345678910111213141516# _config.ymltitle: ChaseLogsubtitle: &#x27;记录折腾的地方&#x27;description: &#x27;记录云服务器、AI工具、技术学习的个人博客&#x27;keywords: 博客,技术,AI,折...</div></div></div></a></nav><hr class="custom-hr"/><div id="post-comment"><div class="comment-head"><div class="comment-headline"><i class="fas fa-comments fa-fw"></i><span> 评论</span></div></div><div class="comment-wrap"><div><div id="giscus-wrap"></div></div></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-lazy-src="/img/avatar.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">Chase King</div><div class="author-info-description">记录折腾过程的地方</div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">8</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">9</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">2</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://github.com/chasehl"><i class="fab fa-github"></i><span>GitHub</span></a></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">欢迎来到 ChaseLog，这里记录我的折腾历程 🚀</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content is-expand"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E3%80%81%E7%90%86%E8%A7%A3-Docker%E3%80%81WSL-%E4%B8%8E-Redis"><span class="toc-number">1.</span> <span class="toc-text">一、理解 Docker、WSL 与 Redis</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-WSL-%E6%98%AF%E4%BB%80%E4%B9%88"><span class="toc-number">1.1.</span> <span class="toc-text">1. WSL 是什么</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-Docker-%E7%9A%84%E5%87%A0%E4%B8%AA%E6%A6%82%E5%BF%B5"><span class="toc-number">1.2.</span> <span class="toc-text">2. Docker 的几个概念</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-%E5%AE%83%E4%BB%AC%E5%A6%82%E4%BD%95%E9%85%8D%E5%90%88"><span class="toc-number">1.3.</span> <span class="toc-text">3. 它们如何配合</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%8C%E3%80%81%E5%AE%89%E8%A3%85%E4%B8%8E%E6%A3%80%E6%9F%A5-WSL-2"><span class="toc-number">2.</span> <span class="toc-text">二、安装与检查 WSL 2</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E5%89%8D%E7%BD%AE%E6%9D%A1%E4%BB%B6"><span class="toc-number">2.1.</span> <span class="toc-text">1. 前置条件</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-%E5%AE%89%E8%A3%85"><span class="toc-number">2.2.</span> <span class="toc-text">2. 安装</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-%E5%B8%B8%E7%94%A8%E5%91%BD%E4%BB%A4"><span class="toc-number">2.3.</span> <span class="toc-text">3. 常用命令</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89%E3%80%81%E5%AE%89%E8%A3%85-Docker-Desktop"><span class="toc-number">3.</span> <span class="toc-text">三、安装 Docker Desktop</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E4%B8%8B%E8%BD%BD%E4%B8%8E%E8%AE%BE%E7%BD%AE"><span class="toc-number">3.1.</span> <span class="toc-text">1. 下载与设置</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-%E9%AA%8C%E8%AF%81"><span class="toc-number">3.2.</span> <span class="toc-text">2. 验证</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9B%9B%E3%80%81%E9%81%BF%E5%85%8D-WSL-%E5%92%8C-Docker-%E5%8D%A0%E7%94%A8%E8%BF%87%E5%A4%9A-C-%E7%9B%98"><span class="toc-number">4.</span> <span class="toc-text">四、避免 WSL 和 Docker 占用过多 C 盘</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E4%B8%A4%E7%B1%BB%E6%95%B0%E6%8D%AE%E5%88%86%E5%88%AB%E8%BF%81%E7%A7%BB"><span class="toc-number">4.1.</span> <span class="toc-text">1. 两类数据分别迁移</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-%E8%BF%81%E7%A7%BB%E6%99%AE%E9%80%9A-WSL-%E5%8F%91%E8%A1%8C%E7%89%88"><span class="toc-number">4.2.</span> <span class="toc-text">2. 迁移普通 WSL 发行版</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-%E8%BF%81%E7%A7%BB-Docker-%E6%95%B0%E6%8D%AE"><span class="toc-number">4.3.</span> <span class="toc-text">3. 迁移 Docker 数据</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-%E5%8F%AF%E9%80%89%E7%9A%84-WSL-%E8%B5%84%E6%BA%90%E4%B8%8E-swap-%E9%85%8D%E7%BD%AE"><span class="toc-number">4.4.</span> <span class="toc-text">4. 可选的 WSL 资源与 swap 配置</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%94%E3%80%81%E7%94%A8-Compose-%E5%AE%89%E8%A3%85-Redis"><span class="toc-number">5.</span> <span class="toc-text">五、用 Compose 安装 Redis</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E5%BB%BA%E7%AB%8B%E9%A1%B9%E7%9B%AE%E7%9B%AE%E5%BD%95"><span class="toc-number">5.1.</span> <span class="toc-text">1. 建立项目目录</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-redis-conf"><span class="toc-number">5.2.</span> <span class="toc-text">2. redis.conf</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-compose-yaml"><span class="toc-number">5.3.</span> <span class="toc-text">3. compose.yaml</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-%E4%B8%8B%E8%BD%BD%E4%B8%8E%E5%90%AF%E5%8A%A8"><span class="toc-number">5.4.</span> <span class="toc-text">4. 下载与启动</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-%E8%BF%9E%E6%8E%A5%E4%B8%8E%E5%9F%BA%E6%9C%AC%E8%AF%BB%E5%86%99"><span class="toc-number">5.5.</span> <span class="toc-text">5. 连接与基本读写</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#6-%E9%AA%8C%E8%AF%81%E6%8C%81%E4%B9%85%E5%8C%96"><span class="toc-number">5.6.</span> <span class="toc-text">6. 验证持久化</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%AD%E3%80%81Spring-Boot-%E6%8E%A5%E5%85%A5"><span class="toc-number">6.</span> <span class="toc-text">六、Spring Boot 接入</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E6%B7%BB%E5%8A%A0-Maven-%E4%BE%9D%E8%B5%96"><span class="toc-number">6.1.</span> <span class="toc-text">1. 添加 Maven 依赖</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-application-yml"><span class="toc-number">6.2.</span> <span class="toc-text">2. application.yml</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-%E5%AE%9E%E9%99%85%E8%AF%BB%E5%86%99%E6%B5%8B%E8%AF%95"><span class="toc-number">6.3.</span> <span class="toc-text">3. 实际读写测试</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-%E5%9C%B0%E5%9D%80%E9%9A%8F%E8%BF%90%E8%A1%8C%E4%BD%8D%E7%BD%AE%E5%8F%98%E5%8C%96"><span class="toc-number">6.4.</span> <span class="toc-text">4. 地址随运行位置变化</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%83%E3%80%81Redis-%E5%91%BD%E4%BB%A4%E7%BB%83%E4%B9%A0"><span class="toc-number">7.</span> <span class="toc-text">七、Redis 命令练习</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%AB%E3%80%81%E6%97%A5%E5%B8%B8%E6%93%8D%E4%BD%9C%E4%B8%8E%E6%8E%92%E9%94%99"><span class="toc-number">8.</span> <span class="toc-text">八、日常操作与排错</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E5%91%BD%E4%BB%A4%E9%80%9F%E6%9F%A5"><span class="toc-number">8.1.</span> <span class="toc-text">1. 命令速查</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-%E5%A4%87%E4%BB%BD%E6%80%9D%E8%B7%AF"><span class="toc-number">8.2.</span> <span class="toc-text">2. 备份思路</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-%E6%95%85%E9%9A%9C%E6%8E%92%E6%9F%A5"><span class="toc-number">8.3.</span> <span class="toc-text">3. 故障排查</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-%E6%B3%A8%E6%84%8F%E4%BA%8B%E9%A1%B9"><span class="toc-number">8.4.</span> <span class="toc-text">4. 注意事项</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B9%9D%E3%80%81%E5%AD%A6%E4%B9%A0%E9%AA%8C%E6%94%B6"><span class="toc-number">9.</span> <span class="toc-text">九、学习验收</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8D%81%E3%80%81%E5%AE%98%E6%96%B9%E5%8F%82%E8%80%83"><span class="toc-number">10.</span> <span class="toc-text">十、官方参考</span></a></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item"><a class="thumbnail" href="/2026/10/24/hello-world/" title="Hello World"><div style="background: none"></div></a><div class="content"><a class="title" href="/2026/10/24/hello-world/" title="Hello World">Hello World</a><time datetime="2026-10-24T13:49:33.297Z" title="发表于 2026-10-24 21:49:33">2026-10-24</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/2026/10/24/Docker-WSL-Redis-SpringBoot%E5%AD%A6%E4%B9%A0%E5%A4%87%E5%BF%98/" title="Windows下Docker、WSL与Redis安装配置及SpringBoot接入备忘"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-lazy-src="/img/covers/2.jpg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="Windows下Docker、WSL与Redis安装配置及SpringBoot接入备忘"/></a><div class="content"><a class="title" href="/2026/10/24/Docker-WSL-Redis-SpringBoot%E5%AD%A6%E4%B9%A0%E5%A4%87%E5%BF%98/" title="Windows下Docker、WSL与Redis安装配置及SpringBoot接入备忘">Windows下Docker、WSL与Redis安装配置及SpringBoot接入备忘</a><time datetime="2026-10-24T04:00:00.000Z" title="发表于 2026-10-24 12:00:00">2026-10-24</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/2026/03/27/Hexo-Butterfly%E5%8D%9A%E5%AE%A2%E9%85%8D%E7%BD%AE%E4%BC%98%E5%8C%96%E5%AE%9E%E8%B7%B5/" title="从零搭建 Hexo + Butterfly 博客：配置优化与个性化实践"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-lazy-src="/img/covers/1.jpg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="从零搭建 Hexo + Butterfly 博客：配置优化与个性化实践"/></a><div class="content"><a class="title" href="/2026/03/27/Hexo-Butterfly%E5%8D%9A%E5%AE%A2%E9%85%8D%E7%BD%AE%E4%BC%98%E5%8C%96%E5%AE%9E%E8%B7%B5/" title="从零搭建 Hexo + Butterfly 博客：配置优化与个性化实践">从零搭建 Hexo + Butterfly 博客：配置优化与个性化实践</a><time datetime="2026-03-27T16:00:00.000Z" title="发表于 2026-03-28 00:00:00">2026-03-28</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/2026/03/17/NAS%E5%AE%8C%E5%85%A8%E6%8C%87%E5%8D%97/" title="NAS完全指南"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-lazy-src="/img/covers/1.jpg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="NAS完全指南"/></a><div class="content"><a class="title" href="/2026/03/17/NAS%E5%AE%8C%E5%85%A8%E6%8C%87%E5%8D%97/" title="NAS完全指南">NAS完全指南</a><time datetime="2026-03-17T14:12:32.000Z" title="发表于 2026-03-17 22:12:32">2026-03-17</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/2026/03/12/skill%E6%A6%82%E5%BF%B5%E7%90%86%E8%A7%A3%E3%80%81%E4%BD%BF%E7%94%A8%E4%B8%8E%E5%88%9B%E5%BB%BA/" title="skill概念理解、使用与创建"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-lazy-src="/img/covers/1.jpg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="skill概念理解、使用与创建"/></a><div class="content"><a class="title" href="/2026/03/12/skill%E6%A6%82%E5%BF%B5%E7%90%86%E8%A7%A3%E3%80%81%E4%BD%BF%E7%94%A8%E4%B8%8E%E5%88%9B%E5%BB%BA/" title="skill概念理解、使用与创建">skill概念理解、使用与创建</a><time datetime="2026-03-12T13:36:10.000Z" title="发表于 2026-03-12 21:36:10">2026-03-12</time></div></div></div></div></div></div></main><footer id="footer" style="background-image: url(/img/footer_bg.jpg);"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2024 - 2026 By Chase King</span></div><div class="footer_custom_text">由 <a href="https://hexo.io" target="_blank">Hexo</a> 驱动 &nbsp;|&nbsp; 主题 <a href="https://butterfly.js.org" target="_blank">Butterfly</a> &nbsp;|&nbsp; 托管于 <a href="https://github.com/chasehl/chasehl.github.io" target="_blank">GitHub Pages</a></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><a id="to_comment" href="#post-comment" title="前往评论"><i class="fas fa-comments"></i></a><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js?v=5.5.4"></script><script src="/js/main.js?v=5.5.4"></script><script src="https://cdn.jsdelivr.net/npm/vanilla-lazyload@19.1.3/dist/lazyload.iife.min.js"></script><div class="js-pjax"><script>(() => {
+  const isShuoshuo = GLOBAL_CONFIG_SITE.pageType === 'shuoshuo'
+  const option = null
+
+  const getGiscusTheme = theme => theme === 'dark' ? 'dark' : 'light'
+
+  const createScriptElement = config => {
+    const ele = document.createElement('script')
+    Object.entries(config).forEach(([key, value]) => {
+      ele.setAttribute(key, value)
+    })
+    return ele
+  }
+
+  const loadGiscus = (el = document, key) => {
+    const mappingConfig = isShuoshuo
+      ? { 'data-mapping': 'specific', 'data-term': key }
+      : { 'data-mapping': (option && option['data-mapping']) || 'pathname' }
+
+    const giscusConfig = {
+      src: 'https://giscus.app/client.js',
+      'data-repo': 'chasehl/chasehl.github.io',
+      'data-repo-id': 'R_kgDON3lWOw',
+      'data-category-id': 'DIC_kwDON3lWO84C4PJp',
+      'data-theme': getGiscusTheme(document.documentElement.getAttribute('data-theme')),
+      'data-reactions-enabled': '1',
+      crossorigin: 'anonymous',
+      async: true,
+      ...option,
+      ...mappingConfig
+    }
+
+    const scriptElement = createScriptElement(giscusConfig)
+
+    el.querySelector('#giscus-wrap').appendChild(scriptElement)
+
+    if (isShuoshuo) {
+      window.shuoshuoComment.destroyGiscus = () => {
+        if (el.children.length) {
+          el.innerHTML = ''
+          el.classList.add('no-comment')
+        }
+      }
+    }
+  }
+
+  const changeGiscusTheme = theme => {
+    const iframe = document.querySelector('#giscus-wrap iframe')
+    if (iframe) {
+      const message = {
+        giscus: {
+          setConfig: {
+            theme: getGiscusTheme(theme)
+          }
+        }
+      }
+      iframe.contentWindow.postMessage(message, 'https://giscus.app')
+    }
+  }
+
+  btf.addGlobalFn('themeChange', changeGiscusTheme, 'giscus')
+
+  if (isShuoshuo) {
+    'Giscus' === 'Giscus'
+      ? window.shuoshuoComment = { loadComment: loadGiscus }
+      : window.loadOtherComment = loadGiscus
+    return
+  }
+
+  if ('Giscus' === 'Giscus' || !false) {
+    if (false) btf.loadComment(document.getElementById('giscus-wrap'), loadGiscus)
+    else loadGiscus()
+  } else {
+    window.loadOtherComment = loadGiscus
+  }
+})()</script></div><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">搜索</span><i class="fas fa-spinner fa-pulse" id="loading-status" hidden="hidden"></i><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据加载中</span></div><div class="local-search-input"><input placeholder="搜索文章" type="text"/></div><hr/><div id="local-search-results"></div><div class="ais-Pagination" id="local-search-pagination" style="display:none;"><ul class="ais-Pagination-list"></ul></div><div id="local-search-stats"></div></div><div id="search-mask"></div><script src="/js/search/local-search.js?v=5.5.4"></script></div></div></body></html>
